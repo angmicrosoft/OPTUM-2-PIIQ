@@ -4,7 +4,7 @@ epic: "EP-04 — Data Layer & NL2SQL Engine"
 priority: "Must Have"
 persona: "ISE Engineer"
 labels: ["epic-04", "priority-must-have", "persona-ise-engineer", "scope-experiment-1-maf", "scope-nl2sql"]
-child-stories: ["US-407", "US-408"]
+child-stories: ["US-407", "US-408", "US-409", "US-410", "US-411"]
 ---
 
 ## User Story
@@ -36,6 +36,9 @@ Experiment 1 is evaluated against the same ground truth question-answer pairs as
 |--------|----------------------------------------------------|-------------|
 | US-407 | Create base structure for the MAF agent framework  | Not Started |
 | US-408 | Create LLM Orchestrator Agent                      | Not Started |
+| US-409 | Create Data Retrieval Agent                        | Not Started |
+| US-410 | Create Causal Analytics Agent                      | Not Started |
+| US-411 | Create Narrative Generation Agent                  | Not Started |
 
 ## Scope
 
