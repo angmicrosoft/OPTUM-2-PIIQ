@@ -1,9 +1,7 @@
 
-# Option 1 — Custom Multi-Agent Orchestration (Microsoft Agent Framework)
+# Custom Multi-Agent Orchestration (Microsoft Agent Framework)
 
-This file contains the Option 1 details extracted from <File>Approaches.docx</File>.
-
-## Option 1 Details
+## Details
 
 **Overview:** This architecture uses a domain-specific multi-agent system built on the Microsoft Agent Framework (MAF) to coordinate tasks. It aligns with the BRD’s preference for a custom agent if needed. The system incorporates multiple specialized agents orchestrated by a central controller.
 
