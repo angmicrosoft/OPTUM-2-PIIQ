@@ -1,7 +1,7 @@
 <!-- markdownlint-disable-file -->
 <!-- markdown-table-prettify-ignore-start -->
 # PIIQ AI Agent — Product Requirements Document (PRD)
-Version 0.2 | Status Draft | Owner ISE Engagement Team | Team ISE + Optum PIIQ | Target Hackathon POC (March 2026) | Lifecycle Discovery
+Version 0.5 | Status Draft | Owner Pinki Dutta | Team ISE + Optum PIIQ | Target Hackathon POC (March 10–13, 2026) | Lifecycle POC / Validation
 
 ## Progress Tracker
 
@@ -15,7 +15,7 @@ Version 0.2 | Status Draft | Owner ISE Engagement Team | Team ISE + Optum PIIQ |
 | Operationalization   | ✅ Data prep, architecture, deployment         | —                                            | 2026-03-11 |
 | Finalization         | ❌ Pending stakeholder review and approval     | Approval sign-off names, SLA target          | 2026-03-11 |
 
-Unresolved Critical Questions: 4 | TBDs: 3
+Unresolved Critical Questions: 2 | TBDs: 2
 
 ## 1. Executive Summary
 
@@ -29,16 +29,16 @@ Field reimbursement managers have approximately **30 minutes** before each presc
 
 Build a conversational AI agent that answers natural language questions about PIIQ drug performance data with grounded, narrative-quality responses — enabling field agents, account teams, and pharmaceutical leadership to act on data faster and with greater confidence.
 
-The solution uses an **H-Star reasoning architecture** that separates semantic understanding from data retrieval, backed by a domain-specific AI-assisted data dictionary, and evaluated against ground truth question-answer pairs derived from a curated 6-month data subset.
+The solution delivers a web interface via the **Agent Framework DevUI** and evaluates two parallel NL2SQL reasoning approaches against a domain-specific AI-assisted data dictionary and a curated 6-month data subset: **Experiment 1** uses the **Agenti multi-agent orchestration framework** for NL2SQL query generation and reasoning; **Experiment 2** uses the **H-Star reasoning model**, a structured multi-stage pipeline separating semantic understanding from data retrieval. Additional experiments are TBD during hackathon execution.
 
 ### Goals
 
 | Goal ID | Statement                                                                                               | Type         | Baseline         | Target                                              | Timeframe          | Priority   |
 |---------|---------------------------------------------------------------------------------------------------------|--------------|------------------|-----------------------------------------------------|--------------------|------------|
 | G-001   | Enable field agents to receive AI-generated, prescriber-specific performance summaries                 | Capability   | 0 (manual prep)  | All priority questions answered in POC demo         | Hackathon POC      | Must Have  |
-| G-002   | Demonstrate NL2SQL reasoning accuracy using H-Star model against PIIQ data                             | Quality      | 0 (not existing) | Validated against ground truth on 6-month data      | Hackathon POC      | Must Have  |
+| G-002   | Demonstrate and compare NL2SQL reasoning accuracy across two experiments (Agenti multi-agent orchestration and H-Star model) against PIIQ data | Quality | 0 (not existing) | Both experiments validated against ground truth on 6-month data | Hackathon POC | Must Have  |
 | G-003   | Build and validate AI-assisted data dictionary for PIIQ star schema                                    | Enabler      | 0 (not existing) | Dictionary covering Share + Switch report groups    | Hackathon POC      | Must Have  |
-| G-004   | Demonstrate a replicable custom agent architecture pattern for Optum data products                     | Strategic    | Ad-hoc analysis  | Reusable pattern documented and demonstrated        | Hackathon POC      | Should Have |
+| G-004   | Demonstrate replicable custom agent architecture patterns (Agenti framework and H-Star model) for Optum data products | Strategic | Ad-hoc analysis | Reusable patterns for both approaches documented and demonstrated | Hackathon POC | Should Have |
 | G-005   | Surface key influencing factors for drug performance (correlation-based, not causality)                | Capability   | Not possible today | Implemented and scoped per stakeholder alignment  | Hackathon POC      | Should Have |
 | G-006   | Enable executive and portfolio-level insight summaries on a scheduled cadence                          | Capability   | 0 (manual)       | Demonstrated in POC                                 | Post-Hackathon     | Should Have |
 
@@ -100,22 +100,21 @@ Without an AI reasoning layer, field preparation quality will remain inconsisten
 
 ### In Scope
 
-- Standalone web-based conversational AI application (chatbot), independent of Power BI
+- Web interface delivered via Agent Framework DevUI (developer-facing UI; replaces bespoke dashboard or chatbot build)
 - Pre-configured answers to defined priority question set (Share Report + Switch Report focus)
 - Ad-hoc natural language query support
-- AI-generated prescriber-specific performance summaries for field agents
-- AI-generated executive/portfolio insight summaries
-- H-Star reasoning model for NL2SQL query generation against PIIQ data
-- Custom domain-specific AI agent architecture (primary POC architecture)
-- AI-assisted data dictionary construction from star schema and source view metadata
+- Experiment 1: Custom multi-agent orchestration using the Agenti framework for NL2SQL query generation and reasoning
+- Experiment 2: H-Star reasoning model for NL2SQL query generation and analysis reasoning
+- Further experiments: TBD during hackathon execution
 - 6-month curated data subset for ground truth evaluation and agent validation
 - Ground truth question-answer pairs with reasoning parameters for model evaluation
 - Key influencing factor analysis (correlation-based; not definitive causality)
 - Competitor drug comparison using ICD-10 therapeutic class codes
-- Read-only access to PIIQ DEV environment data only
+- Read-only access to PIIQ star schema (Microsoft Fabric DEV) and Databricks delta tables (denormalized source layer) — no write operations
 
 ### Out of Scope
 
+- Bespoke dashboard or standalone chatbot UI build (replaced by Agent Framework DevUI)
 - Power BI dashboard integration or embedding
 - Definitive root cause or causality analysis
 - Real-time production deployment (POC only)
@@ -126,7 +125,7 @@ Without an AI reasoning layer, field preparation quality will remain inconsisten
 
 ### Assumptions
 
-- Optum provides read-only access to the PIIQ DEV environment (Fabric / Databricks) during the hackathon
+- Optum provisions read-only access to two data layers: the PIIQ star schema in Microsoft Fabric DEV and denormalized source data in Databricks delta tables
 - Star schema includes 12 fact tables; Shipment fact is the primary fact table (~115M rows in DEV)
 - Denormalized source views contain field-level descriptions that can be extracted for dictionary construction
 - Ground truth question-answer pairs will be generated or approved by Optum stakeholders prior to or during the hackathon
@@ -138,7 +137,7 @@ Without an AI reasoning layer, field preparation quality will remain inconsisten
 
 - DEV environment only (no production data access)
 - All data access is read-only
-- Token/quota limits apply for overnight AI model experimentation (limits to be confirmed with Bharath SB)
+- GitHub Copilot token budget: 800 requests/user/month with Claude Sonnet 4.6 (1x multiplier); Claude Opus 4.5 available at 3x usage rate — prefer Sonnet 4.6 for budget efficiency
 - 6-month data subset must be filtered and prepared before agent development begins
 
 ## 5. Product Overview
@@ -149,30 +148,46 @@ A conversational AI agent that transforms PIIQ structured analytics data into gr
 
 ### Differentiators
 
-- H-Star reasoning model provides principled separation of semantic understanding, NL2SQL translation, and answer grounding — improving accuracy over general-purpose NL2SQL approaches
+- Two-experiment comparison (Agenti multi-agent orchestration vs H-Star reasoning model) provides objective, evidence-based evaluation of competing NL2SQL approaches on domain-specific PIIQ data
+- Agent Framework DevUI accelerates POC delivery by providing a ready-made developer interface without bespoke front-end build effort
 - AI-assisted data dictionary built from PIIQ source view metadata bridges the schema semantics gap without expensive manual curation
 - Ground truth evaluation framework provides an objective benchmark for POC accuracy — a practice not previously implemented for PIIQ analytics AI attempts
-- Architecture is designed as a replicable pattern across Optum analytics data products, not a one-off solution
+- Architecture patterns are designed for replication across Optum analytics data products, not one-off solutions
 
 ### UX / UI
 
-- Standalone web and mobile-accessible chatbot interface
+- Web interface delivered via Agent Framework DevUI — built-in developer UI provided by the agent framework; replaces the need for a bespoke chatbot or dashboard build
 - Pre-configured question flows for common field agent scenarios (no query needed); contextual loading by prescriber or drug
 - Free-text natural language input for ad-hoc queries
 - Responses include narrative summary + supporting data citation (grounded transparency)
 - Professional tone appropriate for external client-facing use
-- UX Status: Conceptual (mockup not yet produced; not a blocker for POC)
+- UX Status: Agent Framework DevUI (framework-provided interface; no custom UI development required for POC)
 
 ## 6. Functional Requirements
 
+### Priority Questions (Optum Stakeholder-Defined)
+
+These 6 priority questions form the core requirement set for the POC. The AI agent must generate accurate, data-grounded answers to each:
+
+| PQ ID  | Priority Question                                                                                                     | Report Group   | Data Dimensions                                                    |
+|--------|-----------------------------------------------------------------------------------------------------------------------|----------------|--------------------------------------------------------------------||
+| PQ-001 | How has my drug performed over a time period?                                                                         | Share Report   | Drug, Time Period, Shipments, Patients                             |
+| PQ-002 | How has my drug performed in isolation and versus the relevant ICD-10 market / state?                                 | Share Report   | Drug, ICD-10 Class, State / Geography, Competitor Drugs            |
+| PQ-003 | What is the performance in terms of shipments, overall / New (N) / Returning (R) patients?                           | Share Report   | Shipments, Patient Type (New / Returning), Drug                    |
+| PQ-004 | What has changed over a time period to explain the above (if any)?                                                    | Share + Switch | Time Period, Performance Deltas, Influencing Factors               |
+| PQ-005 | What actions should I take to increase market share / shipments / patients?                                           | Share + Switch | Actionable Recommendations, Competitive Positioning                |
+| PQ-006 | Which are the under-indexing states / prescribers with high numbers of new patients starting on competitor drugs?     | Share Report   | State, Prescriber, New Patient Starts, Competitor Drugs            |
+
+### Functional Requirements Table
+
 | FR ID  | Title                                            | Description                                                                                                                                                         | Goals             | Personas                            | Priority   | Acceptance Criteria                                                                                           | Notes                                       |
 |--------|--------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------|-------------------------------------|------------|---------------------------------------------------------------------------------------------------------------|---------------------------------------------|
-| FR-101 | Standalone chatbot delivery                      | System is delivered as a standalone web-based conversational AI application, independent of Power BI or Orbit                                                       | G-001             | Field Manager, Account Team         | Must Have  | Application runs independently with no Power BI dependency                                                    | Confirmed by stakeholders in March 5 session |
+| FR-101 | Agent Framework DevUI delivery                   | System is delivered via Agent Framework DevUI, providing a web-based conversational interface independent of Power BI or Orbit                                      | G-001             | Field Manager, Account Team         | Must Have  | Application runs via Agent Framework DevUI with no Power BI dependency                                        | Replaces standalone chatbot build; Agent Framework DevUI provides built-in developer interface |
 | FR-102 | Mobile accessibility                             | Application accessible on mobile devices for field agents before and during prescriber visits                                                                       | G-001             | Field Manager                       | Should Have | Functional on standard mobile browsers                                                                        |                                             |
 | FR-103 | Pre-configured + ad-hoc query in one interface   | Same interface supports pre-loaded question flows and ad-hoc natural language queries                                                                               | G-001             | Field Manager, Account Team         | Must Have  | User can switch between pre-configured summary and free-text query without session restart                    |                                             |
 | FR-104 | Drug scope enforcement                           | Application scopes data and responses to the user's authorized drug set                                                                                             | G-001             | Field Manager, PIIQ Product Team    | Must Have  | Queries outside authorized scope are declined with a clear message                                            |                                             |
 | FR-201 | Prescriber-specific pre-generated summaries      | Generate AI narrative summaries for a prescriber, pre-loaded in response to the priority question set before a meeting                                              | G-001             | Field Manager                       | Must Have  | Summary covers all 5 priority question types for a given prescriber + drug context                            |                                             |
-| FR-202 | Priority question set coverage                   | Pre-configured summaries address: (a) drug performance over time, (b) vs competitor market, (c) recent change events, (d) actionable field recommendations, (e) geographies where competitors outperform | G-001 | Field Manager    | Must Have  | All five types demonstrable in POC for at least one drug/therapeutic class                                    | Derived from March 3 and 5 discovery sessions |
+| FR-202 | Priority question set coverage                   | Pre-configured summaries address all 6 priority questions (PQ-001–PQ-006): drug performance over time; vs ICD-10 market/state; shipments by patient type (overall/new/returning); performance change explanation with influencing factors; actionable recommendations; under-indexing states and prescribers | G-001 | Field Manager    | Must Have  | All 6 priority questions (PQ-001–PQ-006) demonstrable in POC for at least one drug/therapeutic class         | PQ table defined in Section 6; derived from Optum stakeholder sessions |
 | FR-203 | ICD-10 therapeutic class scoping                 | Questions and summaries answerable for a single drug, drug set, or ICD-10 therapeutic class                                                                         | G-001             | Field Manager, Account Team         | Must Have  | Queries by ICD-10 class return competitor drug comparisons correctly                                          |                                             |
 | FR-204 | Competitor drug comparison                       | Competitive comparisons use ICD-10 codes to identify the correct competitor drug set                                                                                 | G-001             | Field Manager, Account Team         | Must Have  | Competitor drug set matches expected ICD-10 grouping                                                          |                                             |
 | FR-205 | Competitor data attestation boundary             | Summaries only surface competitor data covered by the manufacturer's attestation agreement                                                                          | G-001             | PIIQ Product Team                   | Must Have  | POC scoped to single manufacturer; production requirement documented separately                               |                                             |
@@ -186,9 +201,10 @@ A conversational AI agent that transforms PIIQ structured analytics data into gr
 | FR-402 | Scheduled digest cadence                         | Executive summaries configurable for daily or weekly generation                                                                                                     | G-006             | Pharmaceutical Executive            | Must Have  | Cadence configuration demonstrated in POC (simulated if necessary)                                            |                                             |
 | FR-403 | Anomaly detection in executive summaries         | Executive summaries highlight anomalies or significant shifts since the prior summary period                                                                         | G-005, G-006      | Pharmaceutical Executive            | Should Have | At least one anomaly detection example demonstrated in POC                                                    |                                             |
 | FR-501 | Direct data layer query (not Power BI)           | System queries PIIQ structured data directly from the star schema or denormalized source view layer                                                                  | G-002             | ISE Engineer                        | Must Have  | Queries execute against DEV data store; no Power BI dependency                                                |                                             |
-| FR-502 | H-Star NL2SQL reasoning model                    | System implements the H-Star model architecture to translate natural language questions into SQL queries against the PIIQ star schema                                | G-002             | ISE Engineer                        | Must Have  | H-Star model generates syntactically correct SQL for all priority question types                              | See Section 9 for architecture detail       |
+| FR-502 | Experiment 2 — H-Star NL2SQL reasoning model     | System implements Experiment 2 using the H-Star model architecture to translate natural language questions into SQL queries against the PIIQ star schema              | G-002             | ISE Engineer                        | Must Have  | H-Star model generates syntactically correct SQL for all priority question types                              | See Section 9.3 for architecture detail     |
 | FR-503 | Schema layer evaluation (star schema vs source views) | System evaluates and compares query accuracy between the star schema dimensional model and denormalized source view layer                                        | G-002, G-003      | ISE Engineer                        | Must Have  | Evaluation results documented; recommended layer identified                                                   |                                             |
 | FR-504 | Read-only data access                            | All data access is strictly read-only; no writes, modifications, or deletions                                                                                       | G-002             | PIIQ Product Team, ISE Engineer     | Must Have  | No write operations in any data store                                                                         |                                             |
+| FR-510 | Experiment 1 — Agenti multi-agent NL2SQL         | System implements Experiment 1 using the Agenti framework to orchestrate multiple specialised agents for NL2SQL query generation and reasoning against the PIIQ star schema | G-002, G-004 | ISE Engineer               | Must Have  | Agenti pipeline generates syntactically correct SQL for all priority question types against PIIQ data         | See Section 9.2 for architecture detail     |
 | FR-601 | AI-assisted data dictionary construction         | An AI-assisted data dictionary is constructed for the PIIQ star schema, mapping field names to human-readable business definitions                                  | G-003             | ISE Engineer                        | Must Have  | Dictionary covers all tables in Share Report + Switch Report groups                                           |                                             |
 | FR-602 | Source view metadata extraction                  | Field-level descriptions from denormalized source views are extracted and mapped to corresponding dimensional model fields                                           | G-003             | ISE Engineer                        | Must Have  | Source view field descriptions mapped to star schema fields for in-scope tables                               |                                             |
 | FR-603 | Data dictionary as agent context                 | The data dictionary is used as context input to the AI agent to enable accurate NL2SQL translation                                                                  | G-002, G-003      | ISE Engineer                        | Must Have  | Agent NL2SQL accuracy improves measurably when dictionary context is included vs excluded                     |                                             |
@@ -199,23 +215,52 @@ A conversational AI agent that transforms PIIQ structured analytics data into gr
 | FR-704 | Ground truth tuning                              | Where labelled ground truth examples are provided, they are used to evaluate and tune AI output quality                                                             | G-002             | ISE Engineer                        | Should Have | Ground truth evaluation run; accuracy score reported in POC demo                                              | See Section 8.2 for ground truth spec       |
 | FR-801 | End-to-end POC flow                              | POC demonstrates at least one complete flow from data query to AI-generated prescriber summary                                                                     | G-001, G-002      | All                                 | Must Have  | Full flow executed live during demo                                                                           |                                             |
 | FR-802 | Field agent and executive use cases in demo      | POC demonstrates both field agent summary and executive insight use cases                                                                                           | G-001, G-006      | All                                 | Must Have  | Both use cases demonstrable in hackathon demo                                                                 |                                             |
-| FR-803 | Priority question set demonstration              | POC demonstrates answers to all five priority question types for at least one drug or therapeutic class                                                             | G-001             | All                                 | Must Have  | All five question types answered                                                                              |                                             |
+| FR-803 | Priority question set demonstration              | POC demonstrates answers to all 6 priority questions (PQ-001–PQ-006) for at least one drug or therapeutic class                                                    | G-001             | All                                 | Must Have  | All 6 priority questions answered                                                                             | See PQ table in Section 6                   |
 | FR-804 | Data dictionary technique demonstration          | POC includes demonstration of AI-assisted data dictionary construction                                                                                              | G-003, G-004      | All                                 | Must Have  | Dictionary construction technique demonstrated in POC session                                                 |                                             |
 | FR-805 | AI narrative vs source data comparison           | POC includes comparison between AI-generated narrative and the corresponding underlying data evidence                                                               | G-002             | All                                 | Must Have  | Side-by-side comparison shown during demo                                                                     |                                             |
+### Feature Hierarchy
 
+```plain
+PIIQ AI Agent POC
+├── Web Interface (Agent Framework DevUI)
+│   ├── Pre-Configured Priority Questions (PQ-001 → PQ-006)
+│   │   ├── Drug Performance Over Time (PQ-001)
+│   │   ├── Market / ICD-10 Comparison (PQ-002)
+│   │   ├── Patient Segmentation — New / Returning (PQ-003)
+│   │   ├── Performance Change Explanation (PQ-004)
+│   │   ├── Actionable Recommendations (PQ-005)
+│   │   └── Under-Indexing States / Prescribers (PQ-006)
+│   ├── Ad-Hoc Natural Language Query (FR-301)
+│   └── Multi-Turn Conversation (FR-303)
+├── NL2SQL Experiments
+│   ├── Experiment 1 — Agenti Multi-Agent Orchestration (FR-510, Section 9.2)
+│   │   ├── Intent Agent → Schema Agent → SQL Agent
+│   │   └── Retrieval Agent → Narrative Agent → Validation Agent
+│   ├── Experiment 2 — H-Star Reasoning Model (FR-502, Section 9.3)
+│   │   └── Stages 1–6: Semantic Parsing → Schema Mapping → SQL Generation
+│   │               → Data Retrieval → Narrative Generation → Validation Gate
+│   └── Further Experiments TBD (Section 9.4)
+├── Executive Insight Summaries (FR-401, FR-402)
+├── Data Layer
+│   ├── PIIQ Star Schema — Microsoft Fabric DEV (12 fact tables + dimensions)
+│   ├── Denormalized Source Layer — Databricks Delta Tables
+│   ├── AI-Assisted Data Dictionary (FR-601)
+│   └── Dataset Window: Past 6 Months
+└── Authorization & Scoping
+    └── Drug Scope Enforcement (FR-104)
+```
 ## 7. Non-Functional Requirements
 
 | NFR ID  | Category       | Requirement                                                                                                                | Metric / Target                                                       | Priority   | Validation                                      | Notes                                          |
 |---------|----------------|----------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------|------------|-------------------------------------------------|------------------------------------------------|
 | NFR-001 | Accuracy       | AI-generated responses are grounded in queried PIIQ data; no hallucinated metrics                                         | 100% of priority-question responses traceable to source data          | Must Have  | Ground truth evaluation                         |                                                |
-| NFR-002 | Performance    | Summary generation completes within a response time acceptable for pre-meeting use                                         | TBD — to be set in technical design once token quota confirmed         | Should Have | Load simulation during POC                      | Bharath SB to provide quota limits             |
+| NFR-002 | Performance    | Pre-configured priority question answers load within an acceptable response time on application open; ad-hoc queries return within acceptable time | < 30 seconds for all 6 PQ answers on open; < 45 seconds per ad-hoc query | Should Have | End-to-end latency measurement during POC | Targets based on Fabric DEV capacity; adjust if needed |
 | NFR-003 | Privacy        | System does not retain, log, or expose sensitive prescriber or manufacturer data beyond query processing                   | No PII logged; session data not persisted beyond request boundaries   | Must Have  | Code review + architecture review               |                                                |
 | NFR-004 | Tone           | AI output phrasing is appropriate for external-facing client and prescriber interactions                                   | No speculative, legally sensitive, or overclaiming statements          | Must Have  | Stakeholder review during POC demo              |                                                |
 | NFR-005 | Extensibility  | Architecture supports addition of new report groups, drug portfolios, and question types without rebuilding core agent     | New question type addable without core agent code change              | Should Have | Architecture walkthrough during demo            |                                                |
 | NFR-006 | Reliability    | POC operates stably for the duration of the hackathon demo session                                                         | No critical failures during live demo                                  | Must Have  | Demo rehearsal before presentation              |                                                |
 | NFR-007 | Security       | Data access uses principle of least privilege; read-only credentials only; no credentials hardcoded                        | Read-only service principal or token; secrets in key vault / env vars  | Must Have  | Code review                                     |                                                |
-| NFR-008 | Maintainability | Data dictionary and schema mapping files are human-readable and version-controlled                                        | Stored in Git repository alongside agent code                          | Should Have | Repository inspection                           |                                                |
-
+| NFR-008 | Maintainability | Data dictionary and schema mapping files are human-readable and version-controlled                                        | Stored in Git repository alongside agent code                          | Should Have | Repository inspection                           |                                                || NFR-013 | Constraint      | Token budget must be managed across all team members for the hackathon duration (800 requests/user/month, Claude Sonnet 4.6 at 1x multiplier; Claude Opus 4.5 at 3x) | System stays within token budget for all users across hackathon period | Must Have   | Token usage monitoring during hackathon         | Prefer Sonnet 4.6 for budget efficiency; monitor usage and rotate users if approaching limits |
 ## 8. Data & Analytics
 
 ### 8.1 Data Inputs
@@ -292,7 +337,7 @@ The 6-month curated data subset is the primary dataset for agent development, NL
 | Event                             | Trigger                           | Payload                                                       | Purpose                               | Owner    |
 |-----------------------------------|-----------------------------------|---------------------------------------------------------------|---------------------------------------|----------|
 | Query received                    | User submits NL query             | Query text, user context, drug scope                          | Audit trail; error analysis           | ISE Eng  |
-| NL2SQL generated                  | H-Star model produces SQL         | NL input, generated SQL, model version                        | Accuracy tracking; debugging          | ISE Eng  |
+| NL2SQL generated                  | Experiment (Agenti or H-Star) produces SQL | NL input, generated SQL, experiment ID, model version  | Accuracy tracking; experiment comparison | ISE Eng  |
 | Data query executed               | SQL runs against data store       | SQL, table(s) hit, row count returned, execution time         | Performance monitoring                | ISE Eng  |
 | Response generated                | AI model produces summary          | Input data context, response text, model used                 | Quality review; ground truth compare  | ISE Eng  |
 | Ground truth evaluation           | Evaluation run against labelled set| Question, expected answer, generated answer, match score      | Accuracy benchmarking                 | ISE Eng  |
@@ -301,7 +346,7 @@ The 6-month curated data subset is the primary dataset for agent development, NL
 
 | Metric                   | Type        | Baseline      | Target                                          | Window          | Source                          |
 |--------------------------|-------------|---------------|-------------------------------------------------|-----------------|---------------------------------|
-| Priority question coverage | Functional | 0             | All 5 question types answerable in POC demo     | Hackathon POC   | Live POC demo                   |
+| Priority question coverage | Functional | 0             | All 6 priority questions (PQ-001–PQ-006) answerable in POC demo | Hackathon POC | Live POC demo             |
 | Ground truth accuracy      | Quality     | N/A (new)     | TBD — stakeholder-reviewed threshold            | POC demo        | Ground truth evaluation run     |
 | NL2SQL correctness         | Quality     | N/A           | Syntactically valid + semantically correct SQL for all priority Qs | POC demo | Manual and automated review |
 | AI summary grounding       | Quality     | N/A           | 100% of responses traceable to source data      | POC demo        | Data citation review            |
@@ -312,15 +357,35 @@ The 6-month curated data subset is the primary dataset for agent development, NL
 
 ### 9.1 Overview
 
-The PIIQ AI Agent uses a **custom domain-specific agent architecture** as the sole POC implementation. The customer does not hold a Microsoft Fabric Data Agent licence; this option is not in scope. The custom architecture is chosen because:
+The PIIQ AI Agent POC evaluates two parallel NL2SQL reasoning approaches delivered via the **Agent Framework DevUI**. The customer does not hold a Microsoft Fabric Data Agent licence; this option is not in scope. The two-experiment structure provides an objective, comparable evaluation on shared PIIQ data:
 
-- PIIQ schema semantics require domain-specific context that generic NL2SQL agents lack
-- The H-Star reasoning model provides principled, auditable query decomposition
-- A custom architecture is designed for extensibility and reuse across Optum analytics products
+- **Experiment 1 — Agenti Multi-Agent Orchestration:** A custom multi-agent orchestration approach using the Agenti framework; agents are composed to handle NL2SQL query generation and reasoning in coordinated steps
+- **Experiment 2 — H-Star Reasoning Model:** A structured multi-stage pipeline separating semantic parsing, schema mapping, SQL generation, data retrieval, narrative generation, and validation
+- Both experiments run against the same PIIQ data subset, data dictionary, and ground truth question-answer pairs to enable direct comparison
+- Additional experiments are TBD and may be introduced during hackathon execution
 
-### 9.2 H-Star Reasoning Model for NL2SQL
+### 9.2 Experiment 1 — Agenti Multi-Agent Orchestration
 
-The H-Star model is the core reasoning engine. It separates natural language understanding from data query construction through a structured multi-stage pipeline.
+The Agenti framework is used to build a custom multi-agent pipeline for NL2SQL query generation and reasoning against the PIIQ star schema.
+
+**Agent Composition**
+
+The Agenti orchestration layer coordinates multiple specialised agents:
+
+- **Intent Agent:** Classifies the user's natural language question (descriptive / comparative / explanatory / recommendatory) and extracts entities (drug names, prescriber IDs, geographies, time periods)
+- **Schema Agent:** Maps extracted entities to the PIIQ star schema using the AI-assisted data dictionary; resolves ambiguous entity references
+- **SQL Agent:** Generates parameterized SQL queries based on schema mappings and intent classification; applies dimensional joins, aggregations, and temporal filters
+- **Retrieval Agent:** Executes generated SQL against the DEV data store and collects grounding data
+- **Narrative Agent:** Synthesises retrieved data into grounded narrative responses using the configured LLM
+- **Validation Agent:** Verifies response grounding against source data; enforces drug scope and hallucination checks
+
+**Evaluation Target**
+
+Experiment 1 is evaluated against the same ground truth question-answer pairs and reasoning parameters as Experiment 2 to enable direct comparison of NL2SQL accuracy and response quality.
+
+### 9.3 Experiment 2 — H-Star Reasoning Model for NL2SQL
+
+The H-Star model is a structured reasoning engine that separates natural language understanding from data query construction through a structured multi-stage pipeline.
 
 **Stage 1 — Semantic Parsing (H layer)**
 
@@ -368,16 +433,21 @@ Before returning the response to the user:
 - Confirms response stays within authorized drug scope
 - Flags responses where data is insufficient for a confident answer
 
-### 9.3 Technology Stack
+### 9.4 Further Experiments (TBD)
+
+Additional NL2SQL and reasoning approaches may be introduced during hackathon execution based on emerging findings from Experiments 1 and 2. Candidates will be documented here as the hackathon progresses.
+
+### 9.5 Technology Stack
 
 | Component                   | Technology                                                   | Notes                                                        |
 |-----------------------------|--------------------------------------------------------------|--------------------------------------------------------------|
 | LLM (primary)               | GPT-5.x via Azure AI Gateway                                 | Primary language model for NL parsing + narrative generation  |
 | LLM (alternative)           | Claude Opus 4.x via Azure AI Gateway                         | Fallback; comparison evaluation during hackathon             |
-| NL2SQL reasoning             | H-Star model pipeline (custom implementation)                | Stages 1–6 as defined in Section 9.2                         |
+| NL2SQL reasoning (Exp 1)    | Agenti multi-agent orchestration framework                   | See Section 9.2 for architecture detail                      |
+| NL2SQL reasoning (Exp 2)    | H-Star model pipeline (custom implementation)                | Stages 1–6 as defined in Section 9.3                         |
 | Data store                  | Microsoft Fabric DEV (Databricks + Delta Lake backend)       | Read-only access; star schema + source views                  |
 | Data dictionary             | AI-assisted construction using VS Code + GitHub Copilot      | Stored as structured context files (JSON / YAML)             |
-| Application framework       | TBD — lightweight web framework (Python FastAPI or similar)  | Standalone; no Power BI dependency                           |
+| UI / Application framework  | Agent Framework DevUI                                        | Built-in developer interface; no bespoke front-end build     |
 | Development environment     | GitHub Enterprise + VS Code + GitHub Copilot                 | ISE standard tooling                                         |
 | Secrets management          | Environment variables / Azure Key Vault                      | No hardcoded credentials                                     |
 
@@ -403,7 +473,9 @@ Before returning the response to the user:
 | R-005   | Manufacturer data isolation not enforceable in POC                                   | Low      | High       | Scope POC to single manufacturer context; document production requirement separately               | ISE Eng            | Active  |
 | R-006   | No labelled ground truth available before hackathon begins                           | High     | Medium     | Define format and generate samples on hackathon day one; stakeholder qualitative review as backup  | Varun Krishna      | Active  |
 | R-007   | Stakeholders expect definitive causality answers that data cannot support            | High     | Medium     | Align expectations during POC demo; present key influencing factors framing as agreed scope        | Pinki Dutta        | Active  |
-| R-008   | DEV data refresh latency means data is older than expected                           | Low      | Low        | Confirm DEV refresh cadence with Bharath SB; document data currency in POC demo                   | Bharath SB         | Active  |
+| R-008   | DEV data refresh latency means data is older than expected                           | Low      | Low        | Confirm DEV refresh cadence with Bharath SB; document data currency in POC demo                   | Bharath SB         | Mitigated — daily refresh confirmed |
+| R-009   | Agenti orchestration complexity impairs hackathon timeline                            | High     | Low        | Start with single-agent validation first; decompose into Agenti multi-agent only where demonstrably beneficial; time-box architecture decisions | ISE Eng | Active  |
+| R-010   | Cross-report correlation insights require joining multiple fact tables, increasing query complexity | Medium | High | Pre-compute key joins in data dictionary context; limit cross-report analysis to Share + Switch for POC | ISE Eng | Active  |
 
 ## 12. Privacy, Security & Compliance
 
@@ -448,12 +520,12 @@ PIIQ data contains prescriber-level dispensing data and manufacturer-specific dr
 
 | Phase         | Date              | Gate Criteria                                                                             | Owner           |
 |---------------|-------------------|-------------------------------------------------------------------------------------------|-----------------|
-| Data Prep     | Pre-hackathon     | 6-month subset extracted; ground truth framework defined; DEV access confirmed            | Bharath SB / ISE |
-| Dictionary Build | Hackathon Day 1 | AI-assisted data dictionary constructed for Share + Switch report groups                 | ISE Eng         |
-| Agent Build   | Hackathon Days 1–2 | H-Star NL2SQL pipeline implemented; priority questions answerable                        | ISE Eng         |
-| Ground Truth Eval | Hackathon Day 2 | Agent responses evaluated against ground truth; scores reported                         | ISE Eng         |
-| POC Demo      | Hackathon Day 3   | All FR-801 through FR-805 demonstrated; stakeholder review positive                      | All             |
-| Post-Hackathon Review | TBD        | Architecture documented; replication pattern published; production roadmap defined        | ISE + Optum     |
+| Data Prep        | March 3–9, 2026   | 6-month subset extracted; ground truth framework defined; DEV access confirmed; team onboarded to Optum VDI | Bharath SB / ISE |
+| Dictionary Build | March 10, 2026    | AI-assisted data dictionary constructed for Share + Switch report groups                                    | ISE Eng          |
+| Agent Build      | March 10–12, 2026 | Experiment 1 (Agenti) and Experiment 2 (H-Star NL2SQL) pipelines implemented; all 6 priority questions answerable | ISE Eng     |
+| Ground Truth Eval | March 12, 2026   | Agent responses evaluated against ground truth; accuracy scores reported                                    | ISE Eng          |
+| POC Demo         | March 13, 2026    | All FR-801 through FR-805 demonstrated; stakeholder review positive; AI outputs compared against Power BI evidence | All         |
+| Post-Hackathon Review | TBD          | Architecture documented; replication patterns published; production roadmap defined                         | ISE + Optum      |
 
 ### Feature Flags
 
@@ -462,14 +534,20 @@ PIIQ data contains prescriber-level dispensing data and manufacturer-specific dr
 | `enable_ground_truth_eval` | Run automated ground truth evaluation on each response  | Off         | When ground truth dataset is finalized               |
 | `enable_executive_summary` | Enable scheduled executive digest flow                  | Off         | When cadence scheduling is implemented               |
 
+### Communication Plan
+
+- **Pre-hackathon:** Technical readiness confirmation with Optum and ISE teams; schema access and Optum VDI setup confirmed before March 10
+- **During hackathon:** Daily stand-ups; Optum Teams channel for real-time coordination and schema / data support from Bharath SB and Varun Krishna
+- **Post-hackathon:** Demo and review session on March 13 for ISE team and Optum customer participants; comparison of AI-generated narratives vs. Power BI data evidence
+
 ## 15. Open Questions
 
 | Q ID  | Question                                                                        | Owner              | Deadline        | Status  |
 |-------|---------------------------------------------------------------------------------|--------------------|-----------------|---------|
-| OQ-001 | What are the sign-off names for the approval table?                            | Pinki Dutta        | Pre-demo        | Open    |
-| OQ-002 | What is the confirmed token quota for overnight experimentation?               | Bharath SB         | Hackathon Day 1 | Open    |
-| OQ-004 | Are ground truth examples available pre-hackathon or must they be created on Day 1? | Varun Krishna / ISE | Pre-hackathon | Open    |
-| OQ-005 | What is the confirmed DEV data refresh cadence and most recent refresh timestamp? | Bharath SB        | Pre-hackathon   | Open    |
+| OQ-001 | What are the sign-off names for the stakeholder approval table?                | Pinki Dutta        | Pre-demo        | Open    |
+| OQ-002 | ~~What is the confirmed token quota for overnight experimentation?~~            | Bharath SB         | Hackathon Day 1 | Closed — 800 requests/user/month; Claude Sonnet 4.6 (1x), Opus 4.5 (3x) |
+| OQ-004 | ~~Are ground truth examples available pre-hackathon or must they be created on Day 1?~~ | Varun Krishna / ISE | Pre-hackathon | Closed — Preparation confirmed underway; Power BI report outputs available as proxy |
+| OQ-005 | ~~What is the confirmed DEV data refresh cadence and most recent refresh timestamp?~~ | Bharath SB | Pre-hackathon | Closed — Daily refresh confirmed; full 6-month coverage available in DEV |
 | OQ-006 | Is HIPAA de-identification applied to the DEV environment data?                | Bharath SB         | Pre-hackathon   | Open    |
 | OQ-007 | What is the quantified baseline for field agent manual prep time per visit?    | Optum (TBD)        | Post-hackathon  | Open    |
 
@@ -477,6 +555,8 @@ PIIQ data contains prescriber-level dispensing data and manufacturer-specific dr
 
 | Version | Date       | Author           | Summary                                                                         | Type     |
 |---------|------------|------------------|---------------------------------------------------------------------------------|----------|
+| 0.5     | 2026-03-11 | ISE PRD Builder  | Best-of-both merge with reference PRD v1.3: added PQ-001–PQ-006 priority question table; fixed priority question count to 6 throughout; specific NFR performance targets (30s/45s); token budget NFR-013; Databricks delta table specificity; closed OQ-002/004/005; added R-009/R-010; communication plan; updated rollout dates; REF-07; expanded glossary; updated owner to Pinki Dutta; hackathon dates March 10–13 | Enhancement |
+| 0.4     | 2026-03-11 | ISE PRD Builder  | Scope narrowed to Agent Framework DevUI as UI layer; architecture restructured as two experiments (Experiment 1: Agenti multi-agent orchestration; Experiment 2: H-Star NL2SQL); further experiments noted as TBD | Revision |
 | 0.3     | 2026-03-11 | ISE BRD Builder  | Removed Microsoft Fabric Data Agent from scope — customer does not hold licence; custom agent architecture is sole implementation | Revision       |
 | 0.2     | 2026-03-11 | ISE BRD Builder  | Regenerated and confirmed; all sections reviewed against latest context; dates refreshed                | Revision       |
 | 0.1     | 2026-03-10 | ISE BRD Builder  | Initial PRD created from BRD v2 + H-Star model, data subset prep, and custom agent architecture inputs | Initial Draft  |
@@ -491,6 +571,7 @@ PIIQ data contains prescriber-level dispensing data and manufacturer-specific dr
 | REF-04 | Transcript | `References/Optum 2 PIIQ discussiontrannscript_6Mar.md` | March 6 session; data architecture detail; data dictionary approach; custom agent design | Incorporated        |
 | REF-05 | Product Overview | `References/PIIQ_AI_Data_Product.md`    | Initial product overview; base context for all discovery sessions                          | Superseded by BRD v2 |
 | REF-06 | Synthesis  | `docs/PIIQ-Discovery-Synthesis.md`             | Consolidated discovery findings across all three sessions                                   | Companion reference |
+| REF-07 | Transcript | `References/Optum 2 PIIQ discussion for the hackathon9Martranscript.md` | March 9 session; Claude Sonnet 4.6 confirmed (1x), 800 req/month; UI = Microsoft agent framework built-in; no custom UI development | Architecture + constraint confirmation |
 
 ## 18. Appendices
 
@@ -514,5 +595,13 @@ PIIQ data contains prescriber-level dispensing data and manufacturer-specific dr
 | Genie                     | Databricks NL query tool previously evaluated; sufficient for descriptive but not reasoning-level PIIQ questions        |
 | Key Influencing Factors   | Correlated conditions associated with a performance outcome; explicitly not asserted as definitive root causes          |
 | AI-Assisted Data Dictionary | Structured mapping of schema field names to human-readable business definitions, constructed using AI tooling (Copilot + VS Code) |
+| Agenti Framework          | Custom multi-agent orchestration framework used in Experiment 1 for NL2SQL query generation and reasoning against PIIQ data |
+| Agent Framework DevUI     | Built-in developer UI provided by the agent framework; used as the web interface for the POC instead of a bespoke dashboard or chatbot build |
+| PBM                       | Pharmacy Benefit Manager — Optum's role in the pharmaceutical supply chain; provides cross-manufacturer drug dispensing visibility |
+| Fabric Data Agent         | Microsoft Fabric's built-in AI agent capability for data querying; not yet approved in the Optum environment — custom agent is the POC approach instead |
+| NPI                       | National Provider Identifier — unique identifier assigned to licensed prescribers in the US |
+| Attestation Agreement     | Manufacturer agreement defining which competitor drug data a given manufacturer client is permitted to access via PIIQ |
+| N / R Patients            | New patients (first-time users of a drug during the analysis window) and Returning patients (repeat users of the same drug) |
+| Databricks Delta Tables   | Denormalized source data layer upstream of the PIIQ star schema; resides in Databricks; contains field-level descriptions used for AI-assisted data dictionary construction |
 
 <!-- markdown-table-prettify-ignore-end -->
