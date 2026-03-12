@@ -163,6 +163,124 @@ class TestOrchestrator:
         assert result is mock_workflow
 
 
+class TestHandoffOrchestrator:
+    """HandoffBuilder orchestration creates correct workflow."""
+
+    @patch("maf.agents.orchestrator.AzureOpenAIResponsesClient")
+    @patch("maf.agents.orchestrator.DefaultAzureCredential")
+    @patch("maf.agents.orchestrator.HandoffBuilder")
+    def test_create_handoff_orchestrator(
+        self,
+        mock_builder_cls: MagicMock,
+        mock_cred: MagicMock,
+        mock_client_cls: MagicMock,
+    ) -> None:
+        from maf.agents.orchestrator import create_handoff_orchestrator
+
+        mock_client = MagicMock()
+        mock_client.as_agent.return_value = MagicMock(name="mock_agent")
+        mock_client_cls.return_value = mock_client
+
+        mock_builder = MagicMock()
+        mock_workflow = MagicMock(name="mock_handoff_workflow")
+        mock_builder.build.return_value = mock_workflow
+        # Fluent chaining: each method returns the builder
+        mock_builder.add_handoff.return_value = mock_builder
+        mock_builder.with_start_agent.return_value = mock_builder
+        mock_builder_cls.return_value = mock_builder
+
+        result = create_handoff_orchestrator()
+
+        mock_client_cls.assert_called_once()
+        # 4 agents: manager + 3 downstream
+        assert mock_client.as_agent.call_count == 4
+        # HandoffBuilder constructed with 4 participants
+        mock_builder_cls.assert_called_once()
+        call_kwargs = mock_builder_cls.call_args.kwargs
+        assert "participants" in call_kwargs
+        assert len(call_kwargs["participants"]) == 4
+        # Handoff routes configured
+        assert mock_builder.add_handoff.call_count == 4
+        # Start agent set
+        mock_builder.with_start_agent.assert_called_once()
+        mock_builder.build.assert_called_once()
+        assert result is mock_workflow
+
+
+class TestSequentialOrchestrator:
+    """SequentialBuilder orchestration creates correct workflow."""
+
+    @patch("maf.agents.orchestrator.AzureOpenAIResponsesClient")
+    @patch("maf.agents.orchestrator.DefaultAzureCredential")
+    @patch("maf.agents.orchestrator.SequentialBuilder")
+    def test_create_sequential_orchestrator(
+        self,
+        mock_builder_cls: MagicMock,
+        mock_cred: MagicMock,
+        mock_client_cls: MagicMock,
+    ) -> None:
+        from maf.agents.orchestrator import create_sequential_orchestrator
+
+        mock_client = MagicMock()
+        mock_client.as_agent.return_value = MagicMock(name="mock_agent")
+        mock_client_cls.return_value = mock_client
+
+        mock_builder = MagicMock()
+        mock_workflow = MagicMock(name="mock_sequential_workflow")
+        mock_builder.build.return_value = mock_workflow
+        mock_builder_cls.return_value = mock_builder
+
+        result = create_sequential_orchestrator()
+
+        mock_client_cls.assert_called_once()
+        # 4 agents created (manager is unused but still created)
+        assert mock_client.as_agent.call_count == 4
+        # SequentialBuilder with 3 downstream participants
+        mock_builder_cls.assert_called_once()
+        call_kwargs = mock_builder_cls.call_args.kwargs
+        assert "participants" in call_kwargs
+        assert len(call_kwargs["participants"]) == 3
+        mock_builder.build.assert_called_once()
+        assert result is mock_workflow
+
+
+class TestOrchestratorByMode:
+    """create_orchestrator_by_mode dispatches to the correct factory."""
+
+    @patch("maf.agents.orchestrator.create_orchestrator")
+    def test_magentic_mode(self, mock_factory: MagicMock) -> None:
+        from maf.agents.orchestrator import create_orchestrator_by_mode
+
+        mock_factory.return_value = MagicMock(name="magentic_wf")
+        result = create_orchestrator_by_mode(mode="magentic")
+        mock_factory.assert_called_once_with(client=None)
+        assert result is mock_factory.return_value
+
+    @patch("maf.agents.orchestrator.create_handoff_orchestrator")
+    def test_handoff_mode(self, mock_factory: MagicMock) -> None:
+        from maf.agents.orchestrator import create_orchestrator_by_mode
+
+        mock_factory.return_value = MagicMock(name="handoff_wf")
+        result = create_orchestrator_by_mode(mode="handoff")
+        mock_factory.assert_called_once_with(client=None)
+        assert result is mock_factory.return_value
+
+    @patch("maf.agents.orchestrator.create_sequential_orchestrator")
+    def test_sequential_mode(self, mock_factory: MagicMock) -> None:
+        from maf.agents.orchestrator import create_orchestrator_by_mode
+
+        mock_factory.return_value = MagicMock(name="sequential_wf")
+        result = create_orchestrator_by_mode(mode="sequential")
+        mock_factory.assert_called_once_with(client=None)
+        assert result is mock_factory.return_value
+
+    def test_invalid_mode_raises(self) -> None:
+        from maf.agents.orchestrator import create_orchestrator_by_mode
+
+        with pytest.raises(ValueError, match="Unknown orchestration mode"):
+            create_orchestrator_by_mode(mode="invalid")
+
+
 # --- Package exports ---
 
 
@@ -173,6 +291,9 @@ class TestPackageExports:
         import maf
 
         assert callable(maf.create_orchestrator)
+        assert callable(maf.create_handoff_orchestrator)
+        assert callable(maf.create_sequential_orchestrator)
+        assert callable(maf.create_orchestrator_by_mode)
         assert callable(maf.get_settings)
         assert issubclass(maf.MAFError, Exception)
         assert issubclass(maf.OutOfScopeQueryError, maf.MAFError)
