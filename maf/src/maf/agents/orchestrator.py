@@ -8,6 +8,7 @@ builders: MagenticBuilder, HandoffBuilder, or SequentialBuilder.
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 from typing import Literal
 
@@ -15,7 +16,7 @@ import yaml
 from agent_framework import Workflow
 from agent_framework.azure import AzureOpenAIResponsesClient
 from agent_framework.orchestrations import HandoffBuilder, MagenticBuilder, SequentialBuilder
-from azure.identity import DefaultAzureCredential
+from azure.identity import ClientSecretCredential, DefaultAzureCredential, get_bearer_token_provider
 
 from maf.agents.causal_analytics import create_causal_analytics_agent
 from maf.agents.data_retrieval import create_data_retrieval_agent
@@ -33,16 +34,45 @@ def _load_instructions(name: str) -> str:
         return yaml.safe_load(fh)["instructions"]
 
 
+def _build_token_provider():
+    """Build a callable token provider for Azure AD / cognitive services.
+
+    Each call to the returned function fetches a fresh token, so the client
+    automatically handles token expiry.
+
+    Requires AZURE_TENANT_ID, AZURE_CLIENT_ID, and AZURE_CLIENT_SECRET
+    environment variables.
+    """
+    az_cred = ClientSecretCredential(
+        tenant_id=os.environ["AZURE_TENANT_ID"],
+        client_id=os.environ["AZURE_CLIENT_ID"],
+        client_secret=os.environ["AZURE_CLIENT_SECRET"],
+    )
+    return get_bearer_token_provider(
+        az_cred,
+        "https://cognitiveservices.azure.com/.default",
+    )
+
+
 def create_client(
     *,
     endpoint: str | None = None,
     deployment_name: str | None = None,
     api_key: str | None = None,
+    use_optum_env: bool = False,
 ) -> AzureOpenAIResponsesClient:
     """Create an Azure OpenAI Responses client.
 
     When called without arguments, settings are resolved from environment
     variables (AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_RESPONSES_DEPLOYMENT_NAME).
+
+    Args:
+        endpoint: Azure OpenAI endpoint URL.
+        deployment_name: Model deployment name.
+        api_key: Explicit API key.
+        use_optum_env: When True, authenticate via ClientSecretCredential
+            using AZURE_TENANT_ID, AZURE_CLIENT_ID, and AZURE_CLIENT_SECRET
+            env vars to obtain a bearer token for cognitive services.
     """
     kwargs: dict = {}
     if endpoint:
@@ -51,6 +81,8 @@ def create_client(
         kwargs["deployment_name"] = deployment_name
     if api_key:
         kwargs["api_key"] = api_key
+    elif use_optum_env:
+        kwargs["credential"] = _build_token_provider()
     else:
         kwargs["credential"] = DefaultAzureCredential()
     logger.info("Creating AzureOpenAIResponsesClient (endpoint=%s)", kwargs.get("endpoint", "env"))
